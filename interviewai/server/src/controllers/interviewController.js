@@ -465,8 +465,8 @@ const generateReportHandler = async (req, res) => {
       }
     }
 
-    // Trigger email report asynchronously and increment interview count
-    if (session.userId && session.userId !== 'guest') {
+    // Trigger email report asynchronously and increment interview count (only for persisted Mongo ObjectId users)
+    if (isMongoConnected() && session.userId && session.userId !== 'guest' && mongoose.Types.ObjectId.isValid(session.userId)) {
       User.findById(session.userId)
         .then(async user => {
           if (user) {

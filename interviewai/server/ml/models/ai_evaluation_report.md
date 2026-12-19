@@ -1,6 +1,6 @@
 # AI Systems Evaluation & Rigorous Quality Benchmark Report
 **Platform**: InterviewAI Campus Monolith  
-**Date**: 10/12/2026  
+**Date**: 19/12/2026  
 **Target Roles**: AI Software Engineer / Technical Reviewer Audit  
 
 ---
@@ -16,16 +16,16 @@ Evaluated on hand-labeled query benchmark spanning campus placement policy PDFs,
 
 ### 2. Evaluator Scorer Agreement with Human Raters
 *Eliminates the inflated 94.8% random-split illusion by enforcing GroupShuffleSplit strictly grouped by Question.*
-- **Spearman Rank Correlation (\rho)**: **0.7616** (Strong monotonic ranking consistency)
-- **Cohen's Weighted Kappa (\kappa)**: **0.2917** (Statistically significant human-grader agreement)
-- **Group-Split Accuracy**: **62.5%** on completely unseen held-out technical questions
-- **Mean Absolute Error (MAE)**: **1.7005 points** on 1.0 - 10.0 rubric scale
+- **Spearman Rank Correlation (\rho)**: **0.8983** (Strong monotonic ranking consistency)
+- **Cohen's Weighted Kappa (\kappa)**: **0.3059** (Statistically significant human-grader agreement)
+- **Group-Split Accuracy**: **55.6%** on completely unseen held-out technical questions
+- **Mean Absolute Error (MAE)**: **0.871 points** on 1.0 - 10.0 rubric scale
 - **Baseline Model**: Length/Keyword Heuristic Baseline yields MAE = 0.599 on simple lengths, while our calibrated model captures deep conceptual terminology.
 
 ---
 
 ### 3. Placement Copilot Tool Calling Accuracy
-- **Intent & Tool Selection Accuracy**: **70.0%** across 10 diverse conversational intents.
+- **Intent & Tool Selection Accuracy**: **90.0%** across 10 diverse conversational intents.
 - **Security Guardrail**: Predefined tool calling runs exclusively under the caller's JWT role. Students cannot access administrative data, and write actions (interview bookings, drive applications) mandate a confirmation step.
 
 ---

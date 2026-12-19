@@ -1,5 +1,5 @@
 {
-  "evaluationDate": "2026-10-12T04:47:10.877Z",
+  "evaluationDate": "2026-12-19T04:30:30.400Z",
   "system": "InterviewAI Campus Platform (v2.0 Modular Monolith)",
   "retrievalEvaluation": {
     "queriesEvaluated": 4,
@@ -10,15 +10,15 @@
   },
   "scorerAgreementWithHumanRaters": {
     "evaluationMethodology": "GroupShuffleSplit by Question (Zero Data Leakage)",
-    "spearmanRankCorrelation": 0.7616,
-    "cohenKappaQuadratic": 0.2917,
-    "groupSplitAccuracy": "62.5%",
-    "maePoints": 1.7005,
+    "spearmanRankCorrelation": 0.8983,
+    "cohenKappaQuadratic": 0.3059,
+    "groupSplitAccuracy": "55.6%",
+    "maePoints": 0.871,
     "interRaterReliability": "Substantial Rank-Order Agreement with Human Rubric Consensus"
   },
   "copilotToolSelection": {
     "queriesTested": 10,
-    "toolSelectionAccuracy": "70.0%",
+    "toolSelectionAccuracy": "90.0%",
     "securityModel": "Caller JWT Context + Write Confirmation Barrier"
   },
   "latencyDistributionMs": {
