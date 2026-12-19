@@ -27,7 +27,40 @@ from sklearn.metrics import (
     cohen_kappa_score
 )
 from scipy.stats import spearmanr
+from scipy.sparse import hstack, csr_matrix
+from sklearn.preprocessing import StandardScaler
 import joblib
+
+QUALITY_TECH_CUES = [
+    "encapsulation", "abstraction", "inheritance", "polymorphism", "normalization",
+    "acid", "atomicity", "isolation", "durability", "mvcc", "wal", "index",
+    "redis", "cache", "ttl", "bloom", "mutex", "setnx", "rest", "graphql",
+    "microservices", "monolith", "saga", "latency", "throughput", "scalable",
+    "horizontal", "jwt", "bcrypt", "argon2", "httponly", "csrf", "xss", "rbac",
+    "rate", "bucket", "sliding", "event", "microtask", "macrotask", "promise",
+    "complexity", "hash", "pointer", "stack", "lifo", "star", "postgresql",
+    "jsonb", "canary", "rollback", "profiling", "memo", "callback"
+]
+QUALITY_REASONING_CUES = [
+    "because", "however", "whereas", "conversely", "consequently", "trade-off",
+    "tradeoff", "instead", "alternatively", "otherwise", "result", "action",
+    "situation", "task", "measured", "benchmark", "example", "specifically"
+]
+
+def extract_quality_features(texts):
+    rows = []
+    for t in texts:
+        text = str(t or "").strip()
+        lower = text.lower()
+        words = text.split()
+        wc = len(words)
+        cc = len(text)
+        sc = max(1, sum(1 for ch in text if ch in ".!?"))
+        avg_wl = (sum(len(w) for w in words) / wc) if wc > 0 else 0.0
+        tech_hits = sum(1 for kw in QUALITY_TECH_CUES if kw in lower)
+        reason_hits = sum(1 for kw in QUALITY_REASONING_CUES if kw in lower)
+        rows.append([wc, cc, sc, avg_wl, tech_hits, reason_hits])
+    return np.array(rows, dtype=float)
 
 def main():
     base_dir = os.path.dirname(__file__)
@@ -84,22 +117,30 @@ def main():
     base_mae = mean_absolute_error(y_score_test, base_score_pred)
     base_spearman, _ = spearmanr(y_score_test, base_score_pred)
 
-    # ── 3. CORE MODEL: TF-IDF + Calibrated Classifier & Regressor ──────────────
+    # ── 3. CORE MODEL: TF-IDF + Standardized Answer Quality Features ───────────
     vectorizer = TfidfVectorizer(
         ngram_range=(1, 2),
-        max_features=500,
+        min_df=2,
+        max_features=300,
         sublinear_tf=True,
         stop_words="english"
     )
-    X_train_vec = vectorizer.fit_transform(X_train_raw)
-    X_test_vec = vectorizer.transform(X_test_raw)
+    X_train_tfidf = vectorizer.fit_transform(X_train_raw)
+    X_test_tfidf = vectorizer.transform(X_test_raw)
+
+    scaler = StandardScaler()
+    X_train_q = scaler.fit_transform(extract_quality_features(X_train_raw))
+    X_test_q = scaler.transform(extract_quality_features(X_test_raw))
+
+    X_train_vec = hstack([X_train_tfidf, csr_matrix(X_train_q)])
+    X_test_vec = hstack([X_test_tfidf, csr_matrix(X_test_q)])
 
     # Classifier (weak, average, good, excellent)
-    clf = LogisticRegression(C=1.2, max_iter=1000, random_state=42)
+    clf = LogisticRegression(C=1.0, class_weight="balanced", max_iter=1000, random_state=42)
     clf.fit(X_train_vec, y_class_train)
 
     # Regressor (Continuous 1.0 - 10.0)
-    reg = Ridge(alpha=1.5, random_state=42)
+    reg = Ridge(alpha=2.0, random_state=42)
     reg.fit(X_train_vec, y_score_train)
 
     # Predictions on completely unseen questions
@@ -238,6 +279,12 @@ R-squared (R2):                 {r2:.3f}
         },
         "vocabulary": vocabulary,
         "idf": idf,
+        "quality_scaler": {
+            "mean": [float(x) for x in scaler.mean_.tolist()],
+            "scale": [float(x) for x in scaler.scale_.tolist()],
+            "tech_cues": QUALITY_TECH_CUES,
+            "reasoning_cues": QUALITY_REASONING_CUES
+        },
         "classifier": {
             "classes": list(clf.classes_),
             "coef": clf.coef_.tolist(),

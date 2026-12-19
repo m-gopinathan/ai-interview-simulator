@@ -274,6 +274,230 @@ DATA_TEMPLATES = [
                 "answer": "O(N^2) is slow because it has two loops. You can use hashmap or sorting to make it faster. Hash map lookup is O(1) so it finishes faster."
             }
         ]
+    },
+    # ─── TECHNICAL: REACT RENDERING & PERFORMANCE ──────────────────────────────
+    {
+        "question": "Explain the difference between useMemo and useCallback in React, and how you optimize slow renders.",
+        "category": "technical",
+        "companies": ["google", "amazon", "microsoft", "accenture", "cognizant"],
+        "samples": [
+            {
+                "label": "excellent",
+                "score": 9.3,
+                "rubric": {"communication": 9.4, "technical_depth": 9.4, "problem_solving": 9.2},
+                "answer": "useMemo memoizes the computed return value of an expensive calculation across renders, while useCallback memoizes the function reference itself to prevent unnecessary re-renders of child components wrapped in React.memo or dependency-array thrashing in useEffect. To diagnose slow renders, I profile flamegraphs in React DevTools Profiler, verify key stability in lists, hoist static objects, split monolithic contexts, apply route-level code splitting via React.lazy, and virtualize large lists with windowing. Overusing memoization adds memory and comparison overhead, so I optimize only after measuring real bottlenecks."
+            },
+            {
+                "label": "good",
+                "score": 7.7,
+                "rubric": {"communication": 7.9, "technical_depth": 7.6, "problem_solving": 7.6},
+                "answer": "useMemo caches the result of an expensive function call so it only recomputes when dependencies change, whereas useCallback caches the function reference itself to keep prop references stable for memoized children. When a React app renders slowly, I inspect components with React DevTools Profiler, wrap pure child components in React.memo, avoid inline object literals in props, and use lazy loading for heavy routes. I avoid premature optimization when components are already fast."
+            },
+            {
+                "label": "average",
+                "score": 5.6,
+                "rubric": {"communication": 5.8, "technical_depth": 5.4, "problem_solving": 5.5},
+                "answer": "useMemo saves a value and useCallback saves a function so React does not recalculate them on every render. Both take a dependency array like useEffect. To make React faster, we can stop passing new functions as props and use React.memo on child components."
+            },
+            {
+                "label": "weak",
+                "score": 3.0,
+                "rubric": {"communication": 3.2, "technical_depth": 2.8, "problem_solving": 3.0},
+                "answer": "useMemo and useCallback are React hooks for performance. They make components render faster by storing stuff in memory. You put them around functions when React is slow."
+            }
+        ]
+    },
+    # ─── TECHNICAL: MICROSERVICES VS MONOLITH ──────────────────────────────────
+    {
+        "question": "Compare monolithic and microservices architectures. What trade-offs guide your decision?",
+        "category": "technical",
+        "companies": ["amazon", "microsoft", "tcs", "infosys", "cognizant"],
+        "samples": [
+            {
+                "label": "excellent",
+                "score": 9.4,
+                "rubric": {"communication": 9.3, "technical_depth": 9.5, "problem_solving": 9.4},
+                "answer": "A modular monolith deploys a single codebase sharing one database, offering low operational overhead, simple ACID transactions, easy local debugging, and fast initial delivery. Microservices decompose capabilities around bounded contexts into independently deployable services, enabling autonomous team scaling, fault isolation, and polyglot persistence. However, microservices introduce distributed complexity: network latency, eventual consistency via Saga patterns, distributed tracing, contract testing, and CI/CD sprawl. I start early-stage products as a modular monolith with clean domain boundaries and extract high-churn or independently scaling services only when team size and load justify the operational cost."
+            },
+            {
+                "label": "good",
+                "score": 7.8,
+                "rubric": {"communication": 7.9, "technical_depth": 7.7, "problem_solving": 7.8},
+                "answer": "Monoliths keep all modules in a single deployable unit, which is straightforward to build, test, and monitor for smaller teams. Microservices split features into separate services that communicate over HTTP or message queues, letting teams deploy and scale individual components independently. The trade-off is higher infrastructure complexity, network failure handling, and data consistency across services. I prefer starting with a monolith and gradually extracting bottlenecks into microservices as traffic grows."
+            },
+            {
+                "label": "average",
+                "score": 5.5,
+                "rubric": {"communication": 5.7, "technical_depth": 5.4, "problem_solving": 5.4},
+                "answer": "A monolith puts the whole application in one server project, while microservices divide it into smaller independent apps. Microservices scale better and if one service crashes the others stay up. But they are harder to set up because you need APIs and Docker to manage all of them."
+            },
+            {
+                "label": "weak",
+                "score": 2.9,
+                "rubric": {"communication": 3.0, "technical_depth": 2.7, "problem_solving": 2.9},
+                "answer": "Monolith is old big software. Microservices is new small services. Big companies use microservices because they are modern and better for cloud."
+            }
+        ]
+    },
+    # ─── TECHNICAL: AUTHENTICATION & JWT SECURITY ──────────────────────────────
+    {
+        "question": "How do you design secure authentication and authorization in a web application using JWTs?",
+        "category": "technical",
+        "companies": ["google", "amazon", "tcs", "wipro", "accenture"],
+        "samples": [
+            {
+                "label": "excellent",
+                "score": 9.5,
+                "rubric": {"communication": 9.4, "technical_depth": 9.6, "problem_solving": 9.5},
+                "answer": "I separate authentication from authorization using short-lived JWT access tokens (15 minutes) paired with opaque or rotating refresh tokens stored in HttpOnly, Secure, SameSite=Strict cookies to mitigate XSS and CSRF. Passwords are hashed with bcrypt or Argon2id using strong work factors, never plaintext. Every JWT verifies signature algorithms explicitly (preventing 'alg:none' downgrade attacks), validates issuer/audience/expiry claims, and enforces server-side RBAC middleware per route and resource ownership check against IDOR. Token revocation uses a short TTL blacklist in Redis or refresh token family rotation for immediate compromise containment."
+            },
+            {
+                "label": "good",
+                "score": 7.7,
+                "rubric": {"communication": 7.8, "technical_depth": 7.7, "problem_solving": 7.6},
+                "answer": "Passwords should be hashed using bcrypt with a salt before saving to the database. On login, the server issues a short-lived JWT access token and a longer-lived refresh token stored in an HttpOnly cookie to protect against XSS. Protected endpoints validate the JWT signature and check role-based access control permissions before executing business logic. When a user logs out or refreshes, the old refresh token is rotated or revoked."
+            },
+            {
+                "label": "average",
+                "score": 5.5,
+                "rubric": {"communication": 5.8, "technical_depth": 5.3, "problem_solving": 5.4},
+                "answer": "Authentication verifies who the user is and authorization checks what they can access. We hash passwords with bcrypt, create a JWT on login with a secret key, and send it in the Authorization Bearer header. Middleware checks the token before allowing access to private routes."
+            },
+            {
+                "label": "weak",
+                "score": 3.1,
+                "rubric": {"communication": 3.2, "technical_depth": 2.9, "problem_solving": 3.0},
+                "answer": "You check the username and password in the database and return a JWT token. The frontend saves the token and uses it for login security on every page."
+            }
+        ]
+    },
+    # ─── TECHNICAL: RATE LIMITING ──────────────────────────────────────────────
+    {
+        "question": "How would you design a distributed rate limiter for a public API?",
+        "category": "technical",
+        "companies": ["google", "amazon", "microsoft", "infosys"],
+        "samples": [
+            {
+                "label": "excellent",
+                "score": 9.4,
+                "rubric": {"communication": 9.3, "technical_depth": 9.6, "problem_solving": 9.4},
+                "answer": "I place the rate limiter at the API gateway backed by a clustered Redis store executing atomic Lua scripts to avoid race conditions across stateless nodes. For burst-tolerant smooth limiting, I use a Token Bucket or Sliding Window Counter keyed by user ID, API key, or IP address with distinct quotas per endpoint tier. Exceeded requests immediately return HTTP 429 Too Many Requests with Retry-After and X-RateLimit-Remaining headers. For resilience, I configure a local in-memory fallback with a fail-open or fail-closed policy depending on endpoint sensitivity, and monitor rejection metrics to detect abuse."
+            },
+            {
+                "label": "good",
+                "score": 7.8,
+                "rubric": {"communication": 7.9, "technical_depth": 7.8, "problem_solving": 7.7},
+                "answer": "A distributed rate limiter uses a shared store like Redis so all API servers enforce the same counter per user or IP. Algorithms like Token Bucket or Sliding Window Log track request counts over a time window using atomic operations to prevent race conditions. When the limit is exceeded, the server returns HTTP 429 with a Retry-After header to guide well-behaved clients."
+            },
+            {
+                "label": "average",
+                "score": 5.6,
+                "rubric": {"communication": 5.8, "technical_depth": 5.5, "problem_solving": 5.5},
+                "answer": "Rate limiting stops users from sending too many API requests in a short time. We count requests per IP address in Redis and expire the key after one minute. If the count passes the limit, we return status code 429 Too Many Requests."
+            },
+            {
+                "label": "weak",
+                "score": 2.9,
+                "rubric": {"communication": 3.0, "technical_depth": 2.8, "problem_solving": 2.9},
+                "answer": "Rate limiting blocks hackers from calling the API too fast. You just add a counter variable in Express and block the IP if it sends many requests."
+            }
+        ]
+    },
+    # ─── TECHNICAL: EVENT LOOP & ASYNC JS ──────────────────────────────────────
+    {
+        "question": "How does the JavaScript event loop work, and how do microtasks differ from macrotasks?",
+        "category": "technical",
+        "companies": ["google", "microsoft", "accenture", "cognizant", "wipro"],
+        "samples": [
+            {
+                "label": "excellent",
+                "score": 9.3,
+                "rubric": {"communication": 9.4, "technical_depth": 9.4, "problem_solving": 9.2},
+                "answer": "JavaScript executes synchronously on a single call stack while asynchronous I/O and timers are delegated to Web APIs or libuv. Once the call stack empties, the event loop prioritizes draining the entire microtask queue (Promise callbacks, queueMicrotask, MutationObserver, process.nextTick in Node.js) before pulling the next macrotask (setTimeout, setInterval, I/O callbacks, setImmediate). Consequently, recursive microtasks can starve rendering and timers. Understanding this execution order prevents subtle UI freezes, race conditions in async/await chains, and starvation under heavy server event loads."
+            },
+            {
+                "label": "good",
+                "score": 7.7,
+                "rubric": {"communication": 7.9, "technical_depth": 7.6, "problem_solving": 7.6},
+                "answer": "The event loop coordinates non-blocking async execution on JavaScript's single main thread. Synchronous code runs on the call stack first; async tasks register callbacks in queues. Microtasks like Promise.then and async/await continuations always run completely before the next macrotask like setTimeout or I/O events. This is why a resolved Promise logs before a setTimeout(fn, 0)."
+            },
+            {
+                "label": "average",
+                "score": 5.5,
+                "rubric": {"communication": 5.7, "technical_depth": 5.4, "problem_solving": 5.4},
+                "answer": "JavaScript is single-threaded so the event loop moves finished callbacks from the queue into the call stack when it is empty. Promises go in the microtask queue and run before setTimeout which is in the macrotask queue. This helps apps stay responsive during API calls."
+            },
+            {
+                "label": "weak",
+                "score": 3.0,
+                "rubric": {"communication": 3.1, "technical_depth": 2.9, "problem_solving": 3.0},
+                "answer": "The event loop makes JavaScript asynchronous. setTimeout and Promises wait in the background and then run later when the main code finishes."
+            }
+        ]
+    },
+    # ─── BEHAVIORAL: TIGHT DEADLINE ────────────────────────────────────────────
+    {
+        "question": "Tell me about a time you had to deliver a complex feature under a very tight deadline.",
+        "category": "behavioral",
+        "companies": ["amazon", "tcs", "infosys", "cognizant", "accenture"],
+        "samples": [
+            {
+                "label": "excellent",
+                "score": 9.2,
+                "rubric": {"communication": 9.4, "technical_depth": 8.9, "problem_solving": 9.3},
+                "answer": "Situation: Our campus placement portal launch moved up by ten days due to an early recruitment drive. Task: I had to deliver the automated eligibility filter and CSV roster import without sacrificing data accuracy. Action: I scoped the MVP strictly to core rules (CGPA, backlogs, branch), decoupled non-critical charting into a follow-up sprint, wrote unit tests for boundary edge cases first, and coordinated daily 10-minute syncs with faculty testers to fix bugs immediately. Result: We launched two days early with zero failed imports across 420 student records and cut officer shortlisting time from 4 hours to under 10 minutes."
+            },
+            {
+                "label": "good",
+                "score": 7.6,
+                "rubric": {"communication": 7.8, "technical_depth": 7.4, "problem_solving": 7.6},
+                "answer": "Before our final demo, our team had five days left to finish the live coding sandbox. I prioritized the core requirements, reused an existing container execution API instead of building a custom compiler, and divided frontend editor integration and backend validation across teammates. By focusing on the critical path and running automated tests every evening, we shipped on time with all core test cases passing."
+            },
+            {
+                "label": "average",
+                "score": 5.5,
+                "rubric": {"communication": 5.8, "technical_depth": 5.2, "problem_solving": 5.5},
+                "answer": "During our college hackathon we had only 24 hours to finish our web app. I stayed up late, split the work with my friends, skipped some extra styling features, and got the main backend API working before the presentation deadline. The judges liked the demo."
+            },
+            {
+                "label": "weak",
+                "score": 3.2,
+                "rubric": {"communication": 3.4, "technical_depth": 2.9, "problem_solving": 3.2},
+                "answer": "We had a strict deadline for our project submission so I worked very hard at the last minute and submitted it just before the timer ended. I learned to start earlier next time."
+            }
+        ]
+    },
+    # ─── CODING & ALGORITHMS: STACKS & VALID PARENTHESES ───────────────────────
+    {
+        "question": "How do you validate balanced parentheses in a string, and what is the time and space complexity?",
+        "category": "coding",
+        "companies": ["google", "amazon", "microsoft", "tcs", "wipro"],
+        "samples": [
+            {
+                "label": "excellent",
+                "score": 9.4,
+                "rubric": {"communication": 9.3, "technical_depth": 9.5, "problem_solving": 9.5},
+                "answer": "I use a LIFO stack and a closing-to-opening hash map. First, handle fast rejection if the string length is odd. Iterate through each character: push opening brackets onto the stack; on a closing bracket, check that the stack is non-empty and the popped top matches the expected opener. After traversal, the string is valid only if the stack is empty so unclosed openers fail. Time complexity is O(N) for a single pass, and worst-case auxiliary space complexity is O(N) when all characters are opening brackets."
+            },
+            {
+                "label": "good",
+                "score": 7.8,
+                "rubric": {"communication": 7.9, "technical_depth": 7.7, "problem_solving": 7.8},
+                "answer": "Use a stack to track open brackets. Push every opening bracket like '(', '{', '['. When encountering a closing bracket, pop from the stack and verify it matches the corresponding opener; if the stack is empty or mismatched, return false. At the end return whether the stack is empty. Time complexity is O(N) and space complexity is O(N)."
+            },
+            {
+                "label": "average",
+                "score": 5.6,
+                "rubric": {"communication": 5.8, "technical_depth": 5.4, "problem_solving": 5.6},
+                "answer": "We push opening brackets into a stack and when we see a closing bracket we pop and compare them. If all brackets match and the stack is empty at the end, the string is valid. It takes O(N) time."
+            },
+            {
+                "label": "weak",
+                "score": 3.0,
+                "rubric": {"communication": 3.2, "technical_depth": 2.8, "problem_solving": 3.0},
+                "answer": "Count the number of open and close brackets in the string. If both counts are equal then the parentheses are balanced."
+            }
+        ]
     }
 ]
 

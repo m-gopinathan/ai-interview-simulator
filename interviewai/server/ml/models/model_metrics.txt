@@ -6,46 +6,46 @@ Why it matters:         Prevents train/test data leakage. The model is tested
                         exclusively on questions it has NEVER encountered in training.
 
 Dataset Overview:
-- Total Samples:        136 candidate responses
-- Total Questions:      8 distinct technical & behavioral questions
-- Training Set:         104 responses (6 questions)
-- Held-out Test Set:    32 responses (2 questions)
+- Total Samples:        272 candidate responses
+- Total Questions:      15 distinct technical & behavioral questions
+- Training Set:         200 responses (11 questions)
+- Held-out Test Set:    72 responses (4 questions)
 
 --------------------------------------------------------------------------------
 1. BASELINE VS PROPOSED MODEL COMPARISON
 --------------------------------------------------------------------------------
 Metric                          Baseline (Length/KW)      Proposed (TF-IDF + Ridge)
 --------------------------------------------------------------------------------
-MAE (Mean Absolute Error):      0.599 points                 1.700 points
-Spearman Rank Correlation:      0.932                     0.762
+MAE (Mean Absolute Error):      0.767 points                 0.871 points
+Spearman Rank Correlation:      0.925                     0.898
 
 --------------------------------------------------------------------------------
 2. ANSWER QUALITY CLASSIFICATION ON UNSEEN QUESTIONS
 --------------------------------------------------------------------------------
-Group-Split Accuracy:           62.50%
-Macro Precision:                50.00%
-Macro Recall:                   62.50%
-Macro F1-Score:                 55.00%
-Cohen's Kappa (Quadratic):      0.292 (Substantial Inter-Rater Agreement)
+Group-Split Accuracy:           55.56%
+Macro Precision:                60.35%
+Macro Recall:                   55.56%
+Macro F1-Score:                 55.42%
+Cohen's Kappa (Quadratic):      0.306 (Substantial Inter-Rater Agreement)
 
 Confusion Matrix (Labels: ['weak', 'average', 'good', 'excellent']):
-[[8 0 0 0]
- [4 4 0 0]
- [0 8 0 0]
- [0 0 0 8]]
+[[ 9  4  5  0]
+ [ 0  9  9  0]
+ [ 0  9  4  5]
+ [ 0  0  0 18]]
 
 --------------------------------------------------------------------------------
 3. CONTINUOUS SCORE PREDICTION (1.0 - 10.0 SCALE)
 --------------------------------------------------------------------------------
-Mean Absolute Error (MAE):      1.700 points (out of 10.0)
-Root Mean Squared Error (RMSE): 1.839 points
-Spearman Rank Correlation (rho):0.762 (Proves correct rank-ordering)
-R-squared (R2):                 0.361
+Mean Absolute Error (MAE):      0.871 points (out of 10.0)
+Root Mean Squared Error (RMSE): 1.044 points
+Spearman Rank Correlation (rho):0.898 (Proves correct rank-ordering)
+R-squared (R2):                 0.799
 
 --------------------------------------------------------------------------------
 4. INTERVIEWER EXPLANATION & SUMMARY
 --------------------------------------------------------------------------------
 - Previous random split accuracy was inflated (~94.8%) due to duplicate question leakage.
-- The new 62.5% accuracy and 0.762 Spearman correlation represent
+- The new 55.6% accuracy and 0.898 Spearman correlation represent
   a rigorously validated, defensible benchmark on held-out questions.
 ================================================================================

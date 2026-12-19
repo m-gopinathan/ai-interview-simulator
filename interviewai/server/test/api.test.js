@@ -11,6 +11,9 @@ const guardrailsService = require('../src/modules/ai_advanced/services/guardrail
 const atsMatcherService = require('../src/modules/campus/services/atsMatcherService')
 const copilotService = require('../src/modules/copilot/copilotService')
 const mlScoringService = require('../src/services/mlScoringService')
+const mockAiService = require('../src/services/mockAiService')
+const collegeRouter = require('../src/routes/college')
+const reportRouter = require('../src/routes/report')
 
 test('1. RBAC Permissions Matrix', async (t) => {
   assert.strictEqual(normalizeRole('candidate'), 'student')
@@ -122,4 +125,77 @@ test('6. ML Evaluation Model Calibrated Inference', async (t) => {
   assert.ok(metrics.classification.accuracy > 0.5)
   assert.ok(metrics.regression.spearman_rank_correlation > 0.7)
   assert.ok(metrics.evaluation_strategy.includes('GroupShuffleSplit'))
+})
+
+test('7. Premature Interview Report Guardrail', async (t) => {
+  const shortTranscript = [
+    { role: 'interviewer', content: 'Hello! Please introduce yourself.' },
+    { role: 'candidate', content: 'hello my name' }
+  ]
+  const report = mockAiService.generateReport(shortTranscript, {
+    role: 'Full Stack Developer',
+    company: 'Google'
+  })
+
+  assert.ok(report.overallScore <= 25, `Expected low score for premature exit, got ${report.overallScore}`)
+  assert.strictEqual(report.scores.technicalKnowledge, 0)
+  assert.strictEqual(report.scores.behavioralSkills, 0)
+  assert.strictEqual(report.hiringSuggestion, 'No Hire')
+  assert.ok(report.summary.toLowerCase().includes('prematurely'))
+})
+
+test('8. Empty Transcript Report Handling', async (t) => {
+  const report = mockAiService.generateReport([], {
+    role: 'Backend Developer',
+    company: 'Amazon'
+  })
+
+  assert.ok(report.overallScore <= 25)
+  assert.strictEqual(report.hiringSuggestion, 'No Hire')
+  assert.strictEqual(report.scores.technicalKnowledge, 0)
+})
+
+test('9. Substantial Interview Report Scoring', async (t) => {
+  const fullTranscript = [
+    { role: 'candidate', content: 'I am a software engineer with strong experience in React, Node.js, Express, MongoDB, and REST APIs. I built scalable microservices with Redis caching and automated CI/CD pipelines.', score: 8.2 },
+    { role: 'candidate', content: 'Database normalization up to 3NF eliminates insertion, update, and deletion anomalies by removing partial and transitive dependencies while maintaining ACID guarantees and data integrity.', score: 8.5 },
+    { role: 'candidate', content: 'For rate limiting, I would design a distributed token bucket algorithm using Redis atomic Lua scripts behind an API gateway to protect downstream services horizontally.', score: 8.0 },
+    { role: 'candidate', content: 'During a tight deadline, I collaborated with my team using the STAR method: structured sprint tasks, resolved blockers proactively, and delivered the migration two days early.', score: 7.8 }
+  ]
+  const report = mockAiService.generateReport(fullTranscript, {
+    role: 'Backend Developer',
+    company: 'Amazon',
+    codeScore: 8
+  })
+
+  assert.ok(report.overallScore >= 60, `Expected solid score for strong transcript, got ${report.overallScore}`)
+  assert.ok(report.scores.technicalKnowledge > 0)
+  assert.ok(report.scores.problemSolving > 0)
+  assert.ok(report.strengths.length >= 2)
+  assert.ok(['Strong Hire', 'Hire', 'Borderline'].includes(report.hiringSuggestion))
+})
+
+test('10. College Routes Require Authentication Except Sample CSV', async (t) => {
+  const routes = collegeRouter.stack.filter(layer => layer.route)
+  assert.ok(routes.length > 0, 'Expected college routes to be registered')
+
+  for (const layer of routes) {
+    const routePath = layer.route.path
+    const handlerNames = layer.route.stack.map(h => h.name)
+    if (routePath === '/sample-csv') {
+      assert.ok(!handlerNames.includes('authenticateToken'))
+    } else {
+      assert.ok(
+        handlerNames.includes('authenticateToken'),
+        `Expected authenticateToken on /api/college${routePath}, found: ${handlerNames.join(', ')}`
+      )
+    }
+  }
+})
+
+test('11. Report History Route Requires Authentication', async (t) => {
+  const historyLayer = reportRouter.stack.find(layer => layer.route && layer.route.path === '/history')
+  assert.ok(historyLayer, 'Expected /history route on report router')
+  const handlerNames = historyLayer.route.stack.map(h => h.name)
+  assert.ok(handlerNames.includes('authenticateToken'))
 })

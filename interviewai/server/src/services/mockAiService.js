@@ -410,24 +410,75 @@ const evaluateCode = (question = '', code = '', language = 'javascript') => {
 
 // ── COMPREHENSIVE DOSSIER / REPORT GENERATOR ─────────────────────────────────
 const generateReport = (transcript = [], sessionData = null) => {
-  const candidateMessages = transcript.filter(m => m.role === 'candidate')
+  const candidateMessages = (transcript || []).filter(m => m.role === 'candidate')
+  const totalCandidateWords = candidateMessages
+    .map(m => m.content || '')
+    .join(' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length
+
+  const role = sessionData?.role || 'Engineering'
+  const company = sessionData?.company || 'Enterprise'
+  const hasCodeScore = typeof sessionData?.codeScore === 'number' && sessionData.codeScore > 0
+
+  // Premature / incomplete termination guardrail
+  if (candidateMessages.length <= 1 || totalCandidateWords < 25) {
+    const greetingText = candidateMessages[0]?.content?.trim() || 'None provided'
+    const commScore = totalCandidateWords >= 10 ? 20 : Math.max(5, totalCandidateWords * 2)
+    const codePct = hasCodeScore ? Math.round(sessionData.codeScore * 10) : 0
+    const finalOverall = Math.min(25, Math.round(commScore * 0.2 + (hasCodeScore ? sessionData.codeScore * 2 : 0)))
+    const summaryText = `The interview ended prematurely during the initial introduction after only ${candidateMessages.length} brief response(s) (${totalCandidateWords} words). Technical, behavioral, and coding evaluation rounds could not be completed for the ${role} position at ${company}.`
+
+    return {
+      overallScore: finalOverall,
+      scores: {
+        communication: commScore,
+        technicalKnowledge: 0,
+        problemSolving: codePct,
+        behavioralSkills: 0,
+        codeQuality: codePct
+      },
+      hiringSuggestion: 'No Hire',
+      summary: summaryText,
+      recommendationSummary: summaryText,
+      strengths: [
+        "Initiated the interview connection",
+        "Entered the interview room"
+      ],
+      improvements: [
+        "Complete the full interview without ending early",
+        `Answer role-specific technical questions for ${role}`,
+        "Participate in the behavioral and live coding rounds"
+      ],
+      detailedFeedback: {
+        communication: `Only an opening greeting was submitted ("${greetingText}"). Conversational depth and clarity could not be evaluated due to early exit.`,
+        technical: "Not evaluated. The candidate exited before reaching the technical round.",
+        behavioral: "Not evaluated. No behavioral or situational questions were answered."
+      }
+    }
+  }
+
   const scoredMessages = candidateMessages.filter(m => typeof m.score === 'number' && m.score > 0)
 
-  let avgRaw = 7
+  let avgRaw = 5
   if (scoredMessages.length > 0) {
     const total = scoredMessages.reduce((sum, m) => sum + m.score, 0)
     avgRaw = Math.round((total / scoredMessages.length) * 10) / 10
+  } else {
+    const evals = candidateMessages.map(m => evaluateAnswer('', m.content).score)
+    avgRaw = Math.round((evals.reduce((sum, s) => sum + s, 0) / evals.length) * 10) / 10
   }
 
   // Base 0-100 score
   const baseScore = Math.round(avgRaw * 10)
-  const codeScore = sessionData?.codeScore ? Math.round(sessionData.codeScore * 10) : baseScore
+  const codeScore = hasCodeScore ? Math.round(sessionData.codeScore * 10) : Math.round(baseScore * 0.7)
 
   // Rubric Sub-scores
-  const technical = Math.min(100, Math.max(30, Math.round(baseScore * 1.02)))
-  const communication = Math.min(100, Math.max(30, Math.round(baseScore * 0.98)))
-  const problemSolving = Math.min(100, Math.max(30, Math.round((baseScore + codeScore) / 2)))
-  const behavioral = Math.min(100, Math.max(30, baseScore))
+  const technical = Math.min(100, Math.max(10, Math.round(baseScore * 1.02)))
+  const communication = Math.min(100, Math.max(10, Math.round(baseScore * 0.98)))
+  const problemSolving = Math.min(100, Math.max(10, Math.round((baseScore + codeScore) / 2)))
+  const behavioral = Math.min(100, Math.max(10, baseScore))
 
   const finalOverall = Math.round((technical * 0.35) + (problemSolving * 0.35) + (communication * 0.15) + (behavioral * 0.15))
 
@@ -436,6 +487,8 @@ const generateReport = (transcript = [], sessionData = null) => {
   else if (finalOverall >= 70) hiringSuggestion = 'Hire'
   else if (finalOverall >= 55) hiringSuggestion = 'Borderline'
   else hiringSuggestion = 'No Hire'
+
+  const summaryText = `Candidate demonstrated ${finalOverall >= 70 ? 'solid' : 'developing'} competence for the ${role} role at ${company}. Placement readiness tier: ${finalOverall >= 85 ? 'Tier 1' : (finalOverall >= 65 ? 'Tier 2' : 'Needs Remedial Training')}.`
 
   return {
     overallScore: finalOverall,
@@ -447,6 +500,7 @@ const generateReport = (transcript = [], sessionData = null) => {
       codeQuality: codeScore
     },
     hiringSuggestion,
+    summary: summaryText,
     strengths: [
       "Articulates technical choices with architectural ownership",
       "Effectively identifies algorithmic complexity and trade-offs",
@@ -456,7 +510,7 @@ const generateReport = (transcript = [], sessionData = null) => {
       "Deepen real-world edge-case validation and failure mode handling",
       "Quantify business and performance impact metrics more explicitly"
     ],
-    recommendationSummary: `Candidate demonstrated solid competence for the ${sessionData?.role || 'Engineering'} role at ${sessionData?.company || 'Enterprise'}. Placement readiness tier: ${finalOverall >= 85 ? 'Tier 1' : (finalOverall >= 65 ? 'Tier 2' : 'Needs Remedial Training')}.`
+    recommendationSummary: summaryText
   }
 }
 

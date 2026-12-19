@@ -155,7 +155,27 @@ class MLScoringService {
     // 1. If exported weights exist, perform exact vector dot-product
     if (this.model && this.model.vocabulary && this.model.regressor) {
       try {
-        const vec = this.vectorize(combinedText, this.model.vocabulary, this.model.idf)
+        const tfidfVec = this.vectorize(rawAnswer, this.model.vocabulary, this.model.idf)
+        let vec = tfidfVec
+
+        // Append standardized domain-agnostic quality features when exported
+        if (this.model.quality_scaler) {
+          const { mean, scale, tech_cues = [], reasoning_cues = [] } = this.model.quality_scaler
+          const lower = rawAnswer.toLowerCase()
+          const words = rawAnswer.split(/\s+/).filter(Boolean)
+          const wc = words.length
+          const cc = rawAnswer.length
+          const sc = Math.max(1, (rawAnswer.match(/[.!?]/g) || []).length)
+          const avgWl = wc > 0 ? words.reduce((s, w) => s + w.length, 0) / wc : 0
+          const techHits = tech_cues.filter(kw => lower.includes(kw)).length
+          const reasonHits = reasoning_cues.filter(kw => lower.includes(kw)).length
+          const rawFeats = [wc, cc, sc, avgWl, techHits, reasonHits]
+          const scaledFeats = rawFeats.map((val, i) => (val - (mean[i] || 0)) / (scale[i] || 1))
+
+          vec = new Float64Array(tfidfVec.length + scaledFeats.length)
+          vec.set(tfidfVec, 0)
+          vec.set(scaledFeats, tfidfVec.length)
+        }
         
         // Regression score
         let regScore = this.model.regressor.intercept
