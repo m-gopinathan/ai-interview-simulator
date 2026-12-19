@@ -88,31 +88,28 @@ Evaluated with ${strategy}: Accuracy ${acc}, MAE ${mae}, Spearman ρ = ${rho}.`
           <div className="flex gap-2 border-b border-white/5 pb-2">
             <button
               onClick={() => setActiveTab('metrics')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                activeTab === 'metrics'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-white/5 text-slate-400 hover:text-white'
-              }`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${activeTab === 'metrics'
+                ? 'bg-blue-600 text-white'
+                : 'bg-white/5 text-slate-400 hover:text-white'
+                }`}
             >
               Performance Metrics
             </button>
             <button
               onClick={() => setActiveTab('confusion')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                activeTab === 'confusion'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-white/5 text-slate-400 hover:text-white'
-              }`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${activeTab === 'confusion'
+                ? 'bg-blue-600 text-white'
+                : 'bg-white/5 text-slate-400 hover:text-white'
+                }`}
             >
               Confusion Matrix (4 Tiers)
             </button>
             <button
               onClick={() => setActiveTab('formula')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                activeTab === 'formula'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-white/5 text-slate-400 hover:text-white'
-              }`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${activeTab === 'formula'
+                ? 'bg-blue-600 text-white'
+                : 'bg-white/5 text-slate-400 hover:text-white'
+                }`}
             >
               Hybrid Math & Architecture
             </button>
@@ -228,13 +225,12 @@ Evaluated with ${strategy}: Accuracy ${acc}, MAE ${mae}, Spearman ρ = ${rho}.`
                                     return (
                                       <td
                                         key={cIdx}
-                                        className={`p-3 font-mono font-bold ${
-                                          isDiagonal
-                                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                            : val > 0
+                                        className={`p-3 font-mono font-bold ${isDiagonal
+                                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                          : val > 0
                                             ? 'bg-amber-500/10 text-amber-300'
                                             : 'text-slate-600'
-                                        }`}
+                                          }`}
                                       >
                                         {val}
                                       </td>
