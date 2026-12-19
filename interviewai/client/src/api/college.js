@@ -11,7 +11,8 @@ export const collegeApi = {
   getDriveDetails: (driveId) => api.get(`/college/drives/${driveId}`),
   getAnalytics: () => api.get('/college/analytics'),
   getRecruiterExportUrl: (params = {}) => {
-    const query = new URLSearchParams(params).toString()
+    const token = localStorage.getItem('accessToken')
+    const query = new URLSearchParams(token ? { ...params, token } : params).toString()
     return `${api.defaults.baseURL || 'http://localhost:5000/api'}/college/export-recruiter?${query}`
   },
   getStudentAssignedDrives: () => api.get('/college/student-assigned-drives'),

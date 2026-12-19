@@ -295,7 +295,7 @@ const googleAuth = async (req, res) => {
     const payload = ticket.getPayload()
     const { email, name, sub: googleId, picture } = payload
 
-    let user = await User.findOne({ email: email.toLowerCase() })
+    let user = await findUserByEmail(email)
     if (user) {
       if (user.authProvider !== 'google') {
         user.authProvider = 'google'
@@ -304,9 +304,10 @@ const googleAuth = async (req, res) => {
         await user.save()
       }
     } else {
-      user = await User.create({
+      user = await createUser({
         name,
         email,
+        passwordHash: '',
         authProvider: 'google',
         googleId,
         avatar: picture
@@ -314,8 +315,9 @@ const googleAuth = async (req, res) => {
     }
 
     const { accessToken, refreshToken } = generateTokens(user)
+    const userId = user._id ? user._id.toString() : user.id
     res.json({
-      user: { id: user._id, name: user.name, email: user.email, avatar: user.avatar, tier: user.tier, role: user.role },
+      user: { id: userId, name: user.name, email: user.email, avatar: user.avatar, tier: user.tier || 'free', role: user.role || 'student' },
       accessToken,
       refreshToken
     })

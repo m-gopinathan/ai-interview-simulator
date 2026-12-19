@@ -34,7 +34,7 @@ services:
       - NODE_ENV=production
       - MONGO_URI=mongodb://mongo:27017/interviewai
       - CLIENT_URL=http://localhost
-      - JWT_SECRET=${JWT_SECRET:-interviewai_super_secret_jwt_key_2026}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}

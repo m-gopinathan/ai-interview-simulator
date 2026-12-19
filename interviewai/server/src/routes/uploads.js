@@ -34,10 +34,11 @@ router.get('/:filename', authenticateToken, async (req, res) => {
 
     if (!isStaffOrAdmin) {
       // Check if this resume belongs to one of the student's sessions
+      const escapedFilename = safeFilename.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       const hasAccess = await Session.findOne({
         userId: user.id,
         $or: [
-          { resumeUrl: { $regex: safeFilename } },
+          { resumeUrl: { $regex: escapedFilename } },
           { resumeUrl: `/uploads/${safeFilename}` }
         ]
       })

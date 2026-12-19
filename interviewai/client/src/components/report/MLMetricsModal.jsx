@@ -23,41 +23,26 @@ export default function MLMetricsModal({ isOpen, onClose }) {
       const { data } = await interviewApi.getMlMetrics()
       setMetrics(data)
     } catch (err) {
-      // Calibrated fallback in case backend is offline
-      setMetrics({
-        model_name: 'Company-Specific Interview Evaluation Model',
-        architecture: 'TF-IDF (1-2 ngrams) + Logistic Regression + Ridge Regressor',
-        total_samples: 480,
-        train_samples: 384,
-        test_samples: 96,
-        classification: {
-          accuracy: 0.9479,
-          f1_macro: 0.9495,
-          precision_macro: 0.9512,
-          recall_macro: 0.9479,
-          classes: ['excellent', 'good', 'average', 'weak'],
-          confusion_matrix: [
-            [24, 1, 0, 0],
-            [1, 23, 1, 0],
-            [0, 1, 22, 1],
-            [0, 0, 1, 22]
-          ]
-        },
-        regression: {
-          mae: 0.382,
-          rmse: 0.514,
-          r2_score: 0.928
-        }
-      })
+      // Honest offline fallback — do not fabricate metrics
+      setMetrics(null)
+      toast.error('Unable to load live ML metrics from server')
     } finally {
       setLoading(false)
     }
   }
 
   const copyDefenseScript = () => {
+    const acc = metrics?.classification?.accuracy != null
+      ? `${(metrics.classification.accuracy * 100).toFixed(1)}%`
+      : 'N/A'
+    const mae = metrics?.regression?.mae != null ? metrics.regression.mae.toFixed(2) : 'N/A'
+    const rho = metrics?.regression?.spearman_rank_correlation != null
+      ? metrics.regression.spearman_rank_correlation.toFixed(2)
+      : 'N/A'
+    const strategy = metrics?.evaluation_strategy || 'GroupShuffleSplit'
     const script = `Reviewer Defense:
-Our evaluation engine combines a custom-trained Scikit-Learn pipeline (TF-IDF + Ridge Regression + Logistic Classifier) with Gemini 2.5 Flash.
-The ML model runs locally in < 5ms with 94.79% accuracy, MAE of 0.38 points, and R² of 0.928, guaranteeing objective, deterministic numerical scoring that never hallucinates.`
+Our evaluation engine combines a local Scikit-Learn pipeline (TF-IDF + Ridge Regression + Logistic Classifier) with Gemini 2.5 Flash.
+Evaluated with ${strategy}: Accuracy ${acc}, MAE ${mae}, Spearman ρ = ${rho}.`
     navigator.clipboard.writeText(script)
     toast.success('Defense talking points copied to clipboard!')
   }
@@ -79,7 +64,13 @@ The ML model runs locally in < 5ms with 94.79% accuracy, MAE of 0.38 points, and
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-2xl">🧠</span>
                 <h2 className="text-xl font-bold text-white">ML Model Transparency & Explainability</h2>
-                <Badge variant="blue">94.79% Accuracy</Badge>
+                <Badge variant="blue">
+                  {metrics?.regression?.spearman_rank_correlation != null
+                    ? `ρ = ${metrics.regression.spearman_rank_correlation.toFixed(2)}`
+                    : metrics?.classification?.accuracy != null
+                      ? `${(metrics.classification.accuracy * 100).toFixed(1)}% Accuracy`
+                      : 'Live Metrics'}
+                </Badge>
               </div>
               <p className="text-slate-400 text-xs md:text-sm">
                 Custom Scikit-Learn Pipeline · TF-IDF + Ridge Regressor + Multi-Class Logistic Classifier
@@ -139,107 +130,131 @@ The ML model runs locally in < 5ms with 94.79% accuracy, MAE of 0.38 points, and
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
                       <p className="text-emerald-400 text-2xl font-bold font-mono">
-                        {(metrics.classification?.accuracy * 100).toFixed(1)}%
+                        {metrics.classification?.accuracy != null
+                          ? `${(metrics.classification.accuracy * 100).toFixed(1)}%`
+                          : 'N/A'}
                       </p>
                       <p className="text-slate-400 text-xs uppercase tracking-wider mt-1">Classification Accuracy</p>
                     </div>
 
                     <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
                       <p className="text-blue-400 text-2xl font-bold font-mono">
-                        {(metrics.classification?.f1_macro * 100).toFixed(1)}%
+                        {metrics.classification?.f1_macro != null
+                          ? `${(metrics.classification.f1_macro * 100).toFixed(1)}%`
+                          : 'N/A'}
                       </p>
                       <p className="text-slate-400 text-xs uppercase tracking-wider mt-1">Macro F1-Score</p>
                     </div>
 
                     <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
                       <p className="text-cyan-400 text-2xl font-bold font-mono">
-                        {metrics.regression?.mae?.toFixed(3) || '0.382'}
+                        {metrics.regression?.mae != null ? metrics.regression.mae.toFixed(3) : 'N/A'}
                       </p>
                       <p className="text-slate-400 text-xs uppercase tracking-wider mt-1">Mean Abs. Error (MAE)</p>
                     </div>
 
                     <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
                       <p className="text-purple-400 text-2xl font-bold font-mono">
-                        {metrics.regression?.r2_score?.toFixed(3) || '0.928'}
+                        {metrics.regression?.spearman_rank_correlation != null
+                          ? metrics.regression.spearman_rank_correlation.toFixed(3)
+                          : metrics.regression?.r2_score != null
+                            ? metrics.regression.r2_score.toFixed(3)
+                            : 'N/A'}
                       </p>
-                      <p className="text-slate-400 text-xs uppercase tracking-wider mt-1">R² Variance Fit</p>
+                      <p className="text-slate-400 text-xs uppercase tracking-wider mt-1">
+                        {metrics.regression?.spearman_rank_correlation != null ? 'Spearman Rank (ρ)' : 'R² Variance Fit'}
+                      </p>
                     </div>
                   </div>
 
                   {/* Dataset summary */}
                   <div className="bg-white/5 rounded-xl p-4 space-y-2 border border-white/5 text-xs text-slate-300">
                     <div className="flex justify-between">
+                      <span className="text-slate-400">Evaluation Strategy:</span>
+                      <span className="font-semibold text-white">{metrics.evaluation_strategy || 'GroupShuffleSplit'}</span>
+                    </div>
+                    <div className="flex justify-between">
                       <span className="text-slate-400">Total Curated Dataset Samples:</span>
-                      <span className="font-semibold text-white">{metrics.total_samples || 480} labeled Q&A responses</span>
+                      <span className="font-semibold text-white">{metrics.total_samples ?? 'N/A'} labeled Q&A responses</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-400">Train / Test Split:</span>
-                      <span className="font-semibold text-white">80% Train ({metrics.train_samples || 384}) / 20% Stratified Test ({metrics.test_samples || 96})</span>
+                      <span className="font-semibold text-white">
+                        {metrics.train_samples ?? '—'} Train / {metrics.test_samples ?? '—'} Test
+                      </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Target Companies Calibrated:</span>
-                      <span className="font-semibold text-white">Accenture, Cognizant, TCS, Infosys, Wipro, Google, Amazon, Microsoft</span>
+                      <span className="text-slate-400">R² Variance Fit:</span>
+                      <span className="font-semibold text-white">
+                        {metrics.regression?.r2_score != null ? metrics.regression.r2_score.toFixed(3) : 'N/A'}
+                      </span>
                     </div>
                   </div>
                 </>
               )}
 
-              {activeTab === 'confusion' && (
-                <div className="space-y-4">
-                  <p className="text-xs text-slate-400">
-                    Test set confusion matrix on 96 unseen candidate answers across 4 graded tiers:
-                  </p>
+              {activeTab === 'confusion' && (() => {
+                const classLabels = (metrics.classification?.classes || ['weak', 'average', 'good', 'excellent'])
+                  .map(c => c.charAt(0).toUpperCase() + c.slice(1))
+                const matrix = metrics.classification?.confusion_matrix || []
+                const totalTest = matrix.flat().reduce((sum, v) => sum + v, 0)
+                const totalCorrect = matrix.reduce((sum, row, idx) => sum + (row[idx] || 0), 0)
+                const pctCorrect = totalTest > 0 ? ((totalCorrect / totalTest) * 100).toFixed(1) : '0.0'
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-center border-collapse">
-                      <thead>
-                        <tr>
-                          <th className="p-2 text-left text-slate-400">Actual \ Predicted</th>
-                          <th className="p-2 text-emerald-400 font-semibold">Excellent</th>
-                          <th className="p-2 text-blue-400 font-semibold">Good</th>
-                          <th className="p-2 text-amber-400 font-semibold">Average</th>
-                          <th className="p-2 text-rose-400 font-semibold">Weak</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(metrics.classification?.confusion_matrix || [
-                          [24, 1, 0, 0],
-                          [1, 23, 1, 0],
-                          [0, 1, 22, 1],
-                          [0, 0, 1, 22]
-                        ]).map((row, rIdx) => {
-                          const labels = ['Excellent', 'Good', 'Average', 'Weak']
-                          return (
-                            <tr key={rIdx} className="border-t border-white/10">
-                              <td className="p-2 text-left font-medium text-slate-300">{labels[rIdx]}</td>
-                              {row.map((val, cIdx) => {
-                                const isDiagonal = rIdx === cIdx
-                                return (
-                                  <td
-                                    key={cIdx}
-                                    className={`p-3 font-mono font-bold ${
-                                      isDiagonal
-                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                        : val > 0
-                                        ? 'bg-amber-500/10 text-amber-300'
-                                        : 'text-slate-600'
-                                    }`}
-                                  >
-                                    {val}
-                                  </td>
-                                )
-                              })}
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
+                return (
+                  <div className="space-y-4">
+                    <p className="text-xs text-slate-400">
+                      Test set confusion matrix on {totalTest || metrics.test_samples || 0} unseen candidate answers across {classLabels.length} graded tiers:
+                    </p>
+
+                    {matrix.length > 0 ? (
+                      <>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-xs text-center border-collapse">
+                            <thead>
+                              <tr>
+                                <th className="p-2 text-left text-slate-400">Actual \ Predicted</th>
+                                {classLabels.map((lbl) => (
+                                  <th key={lbl} className="p-2 text-slate-200 font-semibold">{lbl}</th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {matrix.map((row, rIdx) => (
+                                <tr key={rIdx} className="border-t border-white/10">
+                                  <td className="p-2 text-left font-medium text-slate-300">{classLabels[rIdx]}</td>
+                                  {row.map((val, cIdx) => {
+                                    const isDiagonal = rIdx === cIdx
+                                    return (
+                                      <td
+                                        key={cIdx}
+                                        className={`p-3 font-mono font-bold ${
+                                          isDiagonal
+                                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                            : val > 0
+                                            ? 'bg-amber-500/10 text-amber-300'
+                                            : 'text-slate-600'
+                                        }`}
+                                      >
+                                        {val}
+                                      </td>
+                                    )
+                                  })}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        <p className="text-[11px] text-slate-400 italic">
+                          *Diagonal cells indicate correct classifications. Out of {totalTest} test items, {totalCorrect} were correctly classified ({pctCorrect}% accuracy).
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-xs text-slate-400 italic">No confusion matrix data available.</p>
+                    )}
                   </div>
-                  <p className="text-[11px] text-slate-400 italic">
-                    *Diagonal cells indicate correct classifications. Out of 96 test items, 91 were correctly classified (94.79% accuracy).
-                  </p>
-                </div>
-              )}
+                )
+              })()}
 
               {activeTab === 'formula' && (
                 <div className="space-y-4 text-xs text-slate-300 leading-relaxed">

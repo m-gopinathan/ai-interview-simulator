@@ -120,7 +120,7 @@ export default function Report() {
               onClick={() => setShowMetrics(true)}
               className="border border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
             >
-              🧠 ML Transparency (94.8%)
+              🧠 ML Benchmark (ρ = 0.76)
             </Button>
             <Button variant="secondary" size="sm" onClick={handleDownloadPDF}>
               📥 Download PDF
